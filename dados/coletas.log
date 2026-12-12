@@ -58,3 +58,4 @@
 2026-12-09 05:42 dolar=ok selic=ok cdi=ok ipca=ok
 2026-12-10 09:12 dolar=ok selic=ok cdi=ok ipca=ok
 2026-12-11 09:55 dolar=ok selic=ok cdi=ok ipca=ok
+2026-12-12 10:02 dolar=falha(HTTPError) selic=falha(HTTPError) cdi=falha(HTTPError) ipca=falha(HTTPError)
