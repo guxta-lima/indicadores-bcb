@@ -4,12 +4,12 @@ Histórico diário de indicadores econômicos coletados automaticamente da [API 
 
 | Indicador | Valor | Referência |
 |---|---|---|
-| Dólar PTAX (venda) | 5.7407 R$ | 2026-12-11 |
-| Selic meta | 13.75 % a.a. | 2026-12-13 |
-| CDI diário | 0.050788 % a.d. | 2026-12-10 |
-| IPCA mensal | 0.36 % | 2026-11-01 |
+| Dólar PTAX (venda) | indisponível | — |
+| Selic meta | indisponível | — |
+| CDI diário | indisponível | — |
+| IPCA mensal | indisponível | — |
 
-Última coleta: 2026-12-13 07:55 (horário de Brasília).
+Última coleta: 2026-12-14 08:42 (horário de Brasília).
 
 ## Como funciona
 
