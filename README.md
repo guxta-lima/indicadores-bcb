@@ -9,7 +9,7 @@ Histórico diário de indicadores econômicos coletados automaticamente da [API 
 | CDI diário | indisponível | — |
 | IPCA mensal | indisponível | — |
 
-Última coleta: 2026-12-14 08:42 (horário de Brasília).
+Última coleta: 2026-12-15 14:44 (horário de Brasília).
 
 ## Como funciona
 
