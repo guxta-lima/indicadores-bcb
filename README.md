@@ -15,7 +15,7 @@ Histórico diário de indicadores econômicos coletados automaticamente da [API 
 | CDI diário | 0.050788 % a.d. | 2026-12-24 |
 | IPCA mensal | 0.36 % | 2026-11-01 |
 
-Última coleta: 2026-12-28 00:58 (horário de Brasília).
+Última coleta: 2026-12-28 16:06 (horário de Brasília).
 
 ## Como funciona
 
