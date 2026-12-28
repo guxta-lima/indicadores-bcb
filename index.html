@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Indicadores BCB: dólar, Selic, CDI e IPCA</title>
+<meta name="description" content="Dólar, Selic, CDI e IPCA dos últimos cinco anos, atualizados todo dia com dados do Banco Central.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M1 12l5-5 3 3 6-7' fill='none' stroke='%23257de0' stroke-width='2'/></svg>">
+<style>
+:root{color-scheme:light;--plano:#f9f9f9;--fundo:#fff;--texto:#191919;--texto2:#666;--serie:#257de0;--grade:#e7e7e7;--base:#c2c2c2;--borda:rgba(11,11,11,.1)}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--plano:#0b0b0b;--fundo:#191919;--texto:#efefef;--texto2:#9c9c9c;--serie:#338ced;--grade:#303030;--base:#474747;--borda:rgba(255,255,255,.1)}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--plano);color:var(--texto);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main,footer{max-width:960px;margin:0 auto;padding:0 16px}
+h1{font-size:1.6rem;line-height:1.25;margin:32px 0 4px}h2{font-size:1.05rem;margin:0}p{margin:0}a{color:inherit}
+.sub{color:var(--texto2);font-size:.9rem}
+#numeros{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin:24px 0;padding:0}
+#numeros>div,.grafico{background:var(--fundo);border:1px solid var(--borda);border-radius:8px;padding:16px}
+dt{font-size:.9rem;color:var(--texto2)}dd{margin:0}.valor{font-size:1.75rem;font-weight:600;line-height:1.3}
+fieldset{border:0;margin:0 0 16px;padding:0;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+legend{float:left;margin-right:8px;font-size:.9rem;color:var(--texto2)}
+fieldset label{position:relative;cursor:pointer}
+fieldset input{position:absolute;inset:0;opacity:0;margin:0;cursor:pointer}
+fieldset span{display:block;padding:10px 16px;border:1px solid var(--borda);border-radius:8px;background:var(--fundo);font-size:.9rem}
+input:checked+span{border-color:var(--serie);box-shadow:inset 0 0 0 1px var(--serie);font-weight:600}
+input:focus-visible+span,svg:focus-visible,summary:focus-visible,a:focus-visible{outline:2px solid var(--serie);outline-offset:2px}
+.grafico{margin-bottom:16px}.area{position:relative;margin-top:12px}
+svg{display:block;width:100%;height:240px;touch-action:pan-y;border-radius:4px}
+svg text{font-size:12px;fill:var(--texto2);font-variant-numeric:tabular-nums}svg .fim{fill:var(--texto);font-weight:600}
+.dica{position:absolute;top:0;pointer-events:none;background:var(--fundo);border:1px solid var(--base);border-radius:6px;padding:6px 10px;font-size:.85rem;white-space:nowrap;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.dica b{display:block;font-size:1rem}
+details{margin-top:8px;font-size:.9rem}summary{cursor:pointer;color:var(--texto2);padding:6px 0;border-radius:4px}
+.rolar{max-height:280px;overflow:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:4px 8px;border-bottom:1px solid var(--grade)}th:first-child,td:first-child{text-align:left}
+#aviso{margin:24px 0;padding:12px 16px;border:1px solid var(--base);border-radius:8px;background:var(--fundo)}
+footer{padding:16px 16px 40px;font-size:.9rem;color:var(--texto2)}footer p{margin-bottom:8px}
+@media (max-width:720px){#numeros{grid-template-columns:1fr 1fr}.valor{font-size:1.4rem}h1{font-size:1.35rem;margin-top:20px}legend{float:none;margin-bottom:8px;padding:0}}
+</style>
+</head>
+<body>
+<main>
+<h1 id="titulo">Dólar, Selic, CDI e IPCA</h1>
+<p class="sub">Dados oficiais do Banco Central, coletados automaticamente todo dia.</p>
+<p id="aviso" role="status">Carregando os dados…</p>
+<div id="conteudo" hidden>
+<dl id="numeros"></dl>
+<fieldset><legend>Período dos gráficos</legend>
+<label><input type="radio" name="periodo" value="3"><span>3 meses</span></label>
+<label><input type="radio" name="periodo" value="12" checked><span>1 ano</span></label>
+<label><input type="radio" name="periodo" value="60"><span>5 anos</span></label>
+</fieldset>
+<div id="graficos"></div>
+</div>
+<noscript>Esta página precisa de JavaScript para desenhar os gráficos. Os dados estão em <a href="https://github.com/guxta-lima/indicadores-bcb/tree/main/dados">arquivos CSV no GitHub</a>.</noscript>
+</main>
+<footer>
+<p>Fonte: Banco Central do Brasil, sistema SGS, séries 1, 432, 12 e 433. Página independente, sem vínculo com o Banco Central. Não é recomendação de investimento.</p>
+<p><a href="https://github.com/guxta-lima/indicadores-bcb">Código e dados no GitHub</a></p>
+</footer>
+<script type="module">
+import { lerCsv, acumulado12, anualizar, recortar, marcas } from "./calculos.js";
+
+// No ar, lê direto do repositório: a coleta diária aparece sem publicar a página de novo.
+const BASE = location.hostname.endsWith("github.io")
+  ? "https://raw.githubusercontent.com/guxta-lima/indicadores-bcb/main/dados/" : "dados/";
+const num = (v, casas = 2) => v.toLocaleString("pt-BR", { minimumFractionDigits: casas, maximumFractionDigits: casas });
+const dia = (d) => d.split("-").reverse().join("/");
+const MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+const mes = (d) => `${MESES[d.slice(5, 7) - 1]}/${d.slice(0, 4)}`;
+const pct = (v) => num(v) + "%";
+const reais = (v, casas = 2) => "R$ " + num(v, casas);
+const tempo = (d) => Date.parse(d + "T00:00:00Z");
+const $ = (id) => document.getElementById(id);
+
+function el(nome, texto, attrs = {}) {
+  const e = document.createElement(nome);
+  if (texto != null) e.textContent = texto;
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  return e;
+}
+function svg(nome, attrs, texto) {
+  const e = document.createElementNS("http://www.w3.org/2000/svg", nome);
+  for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+  if (texto != null) e.textContent = texto;
+  return e;
+}
+
+function desenhar(area, g, pontos) {
+  const L = area.clientWidth, A = 240, m = { e: 46, d: g.barras ? 8 : 62, t: 14, b: 26 };
+  const s = svg("svg", { viewBox: `0 0 ${L} ${A}`, tabindex: 0, role: "img",
+    "aria-label": `${g.titulo}. ${pontos.length} valores, de ${g.rotulo(pontos[0].data)} a ${g.rotulo(pontos.at(-1).data)}. Último: ${g.valor(pontos.at(-1).valor)}. Use as setas para percorrer.` });
+  const vs = pontos.map((p) => p.valor);
+  const ys = marcas(Math.min(...vs, ...(g.barras ? [0] : [])), Math.max(...vs, ...(g.barras ? [0] : [])));
+  const y = (v) => m.t + (ys.at(-1) - v) / (ys.at(-1) - ys[0]) * (A - m.t - m.b);
+  const t0 = tempo(pontos[0].data), t1 = tempo(pontos.at(-1).data), faixa = (L - m.e - m.d) / pontos.length;
+  const x = g.barras ? (i) => m.e + faixa * (i + 0.5) : (i) => m.e + (tempo(pontos[i].data) - t0) / (t1 - t0 || 1) * (L - m.e - m.d);
+
+  for (const v of ys) {
+    s.append(svg("line", { x1: m.e, x2: L - m.d, y1: y(v), y2: y(v), stroke: g.barras && v === 0 ? "var(--base)" : "var(--grade)" }),
+      svg("text", { x: m.e - 8, y: y(v) + 4, "text-anchor": "end" }, num(v, g.casasEixo)));
+  }
+  const n = Math.min(pontos.length, L < 500 ? 3 : 5);
+  for (let k = 0; k < n; k++) {
+    const i = Math.round(k * (pontos.length - 1) / (n - 1 || 1));
+    const ponta = k === 0 ? "start" : k === n - 1 ? "end" : "middle";
+    s.append(svg("text", { x: ponta === "start" ? m.e : ponta === "end" ? L - m.d : x(i), y: A - 6, "text-anchor": ponta }, mes(pontos[i].data)));
+  }
+  const mira = svg("line", { y1: m.t, y2: A - m.b, stroke: "var(--base)", visibility: "hidden" });
+  const bola = svg("circle", { r: 4, fill: "var(--serie)", stroke: "var(--fundo)", "stroke-width": 2, visibility: "hidden" });
+  const barras = [];
+  if (g.barras) {
+    const w = Math.max(2, Math.min(24, faixa - 2));
+    pontos.forEach((p, i) => {
+      const a = y(0), b = y(p.valor), r = Math.min(4, w / 2, Math.abs(a - b)), c = b < a ? 1 : -1, x0 = x(i) - w / 2;
+      const barra = svg("path", { fill: "var(--serie)", d: `M${x0} ${a}V${b + c * r}Q${x0} ${b} ${x0 + r} ${b}H${x0 + w - r}Q${x0 + w} ${b} ${x0 + w} ${b + c * r}V${a}Z` });
+      barras.push(barra); s.append(barra);
+    });
+  } else {
+    const u = pontos.length - 1;
+    const d = pontos.map((p, i) => (i ? (g.degrau ? `H${x(i)}V${y(p.valor)}` : `L${x(i)} ${y(p.valor)}`) : `M${x(0)} ${y(p.valor)}`)).join("");
+    s.append(mira, svg("path", { d, fill: "none", stroke: "var(--serie)", "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round" }),
+      svg("circle", { cx: x(u), cy: y(vs[u]), r: 4, fill: "var(--serie)", stroke: "var(--fundo)", "stroke-width": 2 }),
+      svg("text", { x: x(u) + 9, y: y(vs[u]) + 4, class: "fim" }, g.valor(vs[u], 2)), bola);
+  }
+
+  const dica = el("div", null, { class: "dica" }); dica.hidden = true;
+  let atual = pontos.length - 1;
+  const esconder = () => { dica.hidden = true; mira.setAttribute("visibility", "hidden"); bola.setAttribute("visibility", "hidden"); barras.forEach((b) => b.removeAttribute("opacity")); };
+  const mostrar = (i) => {
+    atual = i;
+    const p = pontos[i];
+    dica.replaceChildren(el("b", g.valor(p.valor)), el("span", g.rotulo(p.data) + (g.extra ? g.extra(p) : "")));
+    dica.hidden = false;
+    dica.style.left = Math.max(0, Math.min(L - dica.offsetWidth, x(i) + (x(i) > L / 2 ? -dica.offsetWidth - 12 : 12))) + "px";
+    mira.setAttribute("x1", x(i)); mira.setAttribute("x2", x(i)); bola.setAttribute("cx", x(i)); bola.setAttribute("cy", y(p.valor));
+    mira.setAttribute("visibility", "visible"); bola.setAttribute("visibility", "visible");
+    barras.forEach((b, k) => b.setAttribute("opacity", k === i ? 1 : 0.45));
+  };
+  const noPonteiro = (ev) => {
+    const px = ev.clientX - s.getBoundingClientRect().left;
+    let perto = 0;
+    for (let i = 1; i < pontos.length; i++) if (Math.abs(x(i) - px) < Math.abs(x(perto) - px)) perto = i;
+    mostrar(perto);
+  };
+  s.addEventListener("pointermove", noPonteiro); s.addEventListener("pointerdown", noPonteiro);
+  s.addEventListener("pointerleave", esconder); s.addEventListener("blur", esconder);
+  s.addEventListener("focus", () => { if (s.matches(":focus-visible")) mostrar(atual); });
+  s.addEventListener("keydown", (ev) => {
+    const novo = { ArrowLeft: atual - 1, ArrowRight: atual + 1, Home: 0, End: pontos.length - 1 }[ev.key];
+    if (novo == null) return;
+    ev.preventDefault(); mostrar(Math.max(0, Math.min(pontos.length - 1, novo)));
+  });
+  area.replaceChildren(s, dica);
+}
+
+async function iniciar() {
+  const nomes = ["dolar", "selic", "cdi", "ipca"];
+  const [dolar, selic, cdi, ipca] = await Promise.all(nomes.map(async (n) => {
+    const r = await fetch(BASE + n + ".csv");
+    if (!r.ok) throw new Error(`${n}: ${r.status}`);
+    const p = lerCsv(await r.text());
+    if (!p.length || p.some((x) => !Number.isFinite(x.valor))) throw new Error(`${n}: arquivo inválido`);
+    return p;
+  }));
+  const u = (p) => p.at(-1), ac = acumulado12(ipca);
+  ipca.forEach((p, i) => { p.ac = acumulado12(ipca, i); });
+  $("titulo").textContent = `Dólar a ${reais(u(dolar).valor)}, Selic em ${pct(u(selic).valor)}` + (ac == null ? "" : ` e inflação de ${pct(ac)} em 12 meses`);
+  for (const [nome, valor, nota] of [
+    ["Dólar PTAX (venda)", reais(u(dolar).valor, 4), dia(u(dolar).data)],
+    ["Selic, meta ao ano", pct(u(selic).valor), dia(u(selic).data)],
+    ["CDI ao ano", pct(anualizar(u(cdi).valor)), dia(u(cdi).data)],
+    ["IPCA em 12 meses", ac == null ? "sem dado" : pct(ac), `até ${mes(u(ipca).data)}`],
+  ]) {
+    const d = el("div");
+    d.append(el("dt", nome), el("dd", valor, { class: "valor" }), el("dd", nota, { class: "sub" }));
+    $("numeros").append(d);
+  }
+  const graficos = [
+    { titulo: "Dólar PTAX (venda)", sub: "Reais por dólar, em dias úteis", pontos: dolar, valor: (v, c = 4) => reais(v, c), rotulo: dia, casasEixo: 2, arquivo: "dolar" },
+    { titulo: "Selic, meta", sub: "Porcentagem ao ano", pontos: selic, valor: pct, rotulo: dia, casasEixo: 1, degrau: true, arquivo: "selic" },
+    { titulo: "IPCA, inflação do mês", sub: "Variação em cada mês, em porcentagem", pontos: ipca, valor: pct, rotulo: mes, casasEixo: 1, barras: true, arquivo: "ipca",
+      extra: (p) => (p.ac == null ? "" : ` · ${pct(p.ac)} em 12 meses`) },
+  ];
+  for (const g of graficos) {
+    const sec = el("section", null, { class: "grafico" }), tab = el("details"), corpo = el("div", null, { class: "rolar", tabindex: 0 });
+    g.area = el("div", null, { class: "area" });
+    tab.append(el("summary", "Ver em tabela"), corpo);
+    sec.append(el("h2", g.titulo), el("p", g.sub, { class: "sub" }), g.area, tab, el("a", "Todos os dados (CSV)", { href: BASE + g.arquivo + ".csv", class: "sub" }));
+    $("graficos").append(sec);
+    g.tabela = () => {
+      if (!tab.open) return corpo.replaceChildren();
+      const t = el("table"), cab = el("tr");
+      cab.append(el("th", g.barras ? "Mês" : "Data", { scope: "col" }), el("th", "Valor", { scope: "col" }), ...(g.extra ? [el("th", "Em 12 meses", { scope: "col" })] : []));
+      t.append(cab);
+      for (const p of g.visiveis.toReversed()) {
+        const l = el("tr");
+        l.append(el("td", g.rotulo(p.data)), el("td", g.valor(p.valor)), ...(g.extra ? [el("td", p.ac == null ? "sem dado" : pct(p.ac))] : []));
+        t.append(l);
+      }
+      corpo.replaceChildren(t);
+    };
+    tab.addEventListener("toggle", g.tabela);
+  }
+  const atualizar = () => {
+    const meses = Number(document.querySelector("[name=periodo]:checked").value);
+    for (const g of graficos) { g.visiveis = recortar(g.pontos, meses, u(g.pontos).data); desenhar(g.area, g, g.visiveis); g.tabela(); }
+  };
+  document.querySelectorAll("[name=periodo]").forEach((r) => r.addEventListener("change", atualizar));
+  $("conteudo").hidden = false;
+  atualizar();
+  let largura = innerWidth;
+  addEventListener("resize", () => { if (innerWidth !== largura) { largura = innerWidth; atualizar(); } });
+  const atraso = Math.floor((Date.now() - tempo(u(selic).data)) / 864e5);
+  $("aviso").hidden = atraso <= 7;
+  if (atraso > 7) $("aviso").textContent = `Atenção: a coleta está parada. O dado mais novo é de ${dia(u(selic).data)}.`;
+}
+iniciar().catch((e) => { console.error(e); $("aviso").textContent = "Não foi possível carregar os dados agora. Tente de novo em alguns minutos."; });
+</script>
+</body>
+</html>

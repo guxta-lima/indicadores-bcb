@@ -19,7 +19,9 @@ jobs:
           python-version: "3.13"
 
       - name: Testes
-        run: python -m unittest -v
+        run: |
+          python -m unittest -v
+          node --test
 
       - name: Coletar
         run: python coletar.py
